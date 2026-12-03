@@ -40,6 +40,7 @@ describe('every operation of the contract', () => {
   it('covers the whole contract', () => {
     assert.ok(OPERATIONS.length >= 82, 'the table lists ' + String(OPERATIONS.length) + ' methods');
     assert.ok(OPERATIONS.filter((op) => op.kind === 'download').length >= 3, 'the file downloads are in the table');
+    assert.ok(OPERATIONS.some((op) => op.body === 'binary'), 'the upload of an archive part is in the table');
     const names = new Set(OPERATIONS.map((op) => op.resource + '.' + op.method));
     assert.equal(names.size, OPERATIONS.length, 'method names are unique');
   });
@@ -63,7 +64,7 @@ describe('every operation of the contract', () => {
           const args: unknown[] = op.pathParams.map((name) => name + ' /?#%');
           let path = op.path;
           for (const name of op.pathParams) path = path.replace('{' + name + '}', encodeURIComponent(name + ' /?#%'));
-          if (op.body === 'raw') args.push({ probe: 'body' });
+          if (op.body === 'binary') args.push(FILE_BYTES);
           else if (op.body !== 'none') args.push({ probe: 'body' });
           if (op.query) args.push({ probe_q: 'v 1' });
 
@@ -91,6 +92,10 @@ describe('every operation of the contract', () => {
           if (op.body === 'none') {
             assert.equal(request.body.length, 0);
             assert.equal(request.headers['content-type'], undefined);
+          } else if (op.body === 'binary') {
+            // A part of a file goes byte for byte, never as JSON.
+            assert.equal(request.headers['content-type'], 'application/octet-stream');
+            assert.deepEqual(request.body, FILE_BYTES);
           } else {
             assert.equal(request.headers['content-type'], 'application/json');
             const sent = JSON.parse(request.body.toString('utf8')) as Record<string, unknown>;

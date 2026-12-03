@@ -8,7 +8,7 @@ export interface Operation {
   http: string;
   path: string;
   pathParams: string[];
-  body: 'none' | 'optional' | 'required' | 'raw';
+  body: 'none' | 'optional' | 'required' | 'raw' | 'binary';
   query: boolean;
   auth: 'key' | 'public' | 'hook';
   idempotencyHeader: string | null;
@@ -48,7 +48,7 @@ export const OPERATIONS: Operation[] = [
   { resource: 'chat', method: 'listFilesAll', http: 'GET', path: '/v1/companies/{co}/chat/files', pathParams: ['co'], body: 'none', query: true, auth: 'key', idempotencyHeader: null, kind: 'page', streamFlag: null },
   { resource: 'chat', method: 'createUpload', http: 'POST', path: '/v1/companies/{co}/chat/uploads', pathParams: ['co'], body: 'required', query: false, auth: 'key', idempotencyHeader: null, kind: 'json', streamFlag: null },
   { resource: 'chat', method: 'deleteUpload', http: 'DELETE', path: '/v1/companies/{co}/chat/uploads/{upload}', pathParams: ['co', 'upload'], body: 'none', query: false, auth: 'key', idempotencyHeader: null, kind: 'empty', streamFlag: null },
-  { resource: 'chat', method: 'putUploadPart', http: 'PUT', path: '/v1/companies/{co}/chat/uploads/{upload}/parts/{n}', pathParams: ['co', 'upload', 'n'], body: 'none', query: false, auth: 'key', idempotencyHeader: null, kind: 'json', streamFlag: null },
+  { resource: 'chat', method: 'putUploadPart', http: 'PUT', path: '/v1/companies/{co}/chat/uploads/{upload}/parts/{n}', pathParams: ['co', 'upload', 'n'], body: 'binary', query: false, auth: 'key', idempotencyHeader: null, kind: 'json', streamFlag: null },
   { resource: 'chat', method: 'get', http: 'GET', path: '/v1/companies/{co}/chat/{id}', pathParams: ['co', 'id'], body: 'none', query: false, auth: 'key', idempotencyHeader: null, kind: 'json', streamFlag: null },
   { resource: 'chat', method: 'delete', http: 'DELETE', path: '/v1/companies/{co}/chat/{id}', pathParams: ['co', 'id'], body: 'none', query: false, auth: 'key', idempotencyHeader: null, kind: 'json', streamFlag: null },
   { resource: 'chat', method: 'answer', http: 'POST', path: '/v1/companies/{co}/chat/{id}/answer', pathParams: ['co', 'id'], body: 'required', query: false, auth: 'key', idempotencyHeader: null, kind: 'json', streamFlag: false },

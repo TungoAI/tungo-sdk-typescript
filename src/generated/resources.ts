@@ -581,12 +581,14 @@ export class ChatResource {
   /**
    * Часть архива
    *
+   * `body` is sent as it is (`Content-Type: application/octet-stream`); a retry sends the same bytes.
+   *
    * `PUT /v1/companies/{co}/chat/uploads/{upload}/parts/{n}`
    *
    * Required permission: `chat.use`.
    */
-  putUploadPart(co: string, upload: string, n: string, options?: RequestOptions): APIPromise<T.ChatUploadPart> {
-    return this.#client.request<T.ChatUploadPart>({ method: 'PUT', path: '/v1/companies/{co}/chat/uploads/{upload}/parts/{n}', pathParams: { co, upload, n }, options });
+  putUploadPart(co: string, upload: string, n: string, body: Uint8Array, options?: RequestOptions): APIPromise<T.ChatUploadPart> {
+    return this.#client.request<T.ChatUploadPart>({ method: 'PUT', path: '/v1/companies/{co}/chat/uploads/{upload}/parts/{n}', pathParams: { co, upload, n }, rawBody: body, contentType: 'application/octet-stream', options });
   }
 
   /**

@@ -1692,6 +1692,8 @@ export interface ChatDialogRating {
   at: string;
   /** Комментарий человека; null — без комментария */
   comment: string | null;
+  /** Что было не так — ключ причины из GET …/chat/rating-options (только у оценки 1–3); null — не указано */
+  reason: string | null;
   /** Оценка разговора: от 1 (плохо) до 5 (отлично) */
   score: number;
 }
@@ -3155,7 +3157,7 @@ export interface IsnaSummary {
 export interface IsnaSummaryDownload {
   /** Подпись кнопки скачивания */
   button: string;
-  /** Адрес экрана формы в приложении Tungo (/reporting/form?form=…&period=…) */
+  /** Адрес экрана формы в приложении Tungo (/c/co_…/reporting/form?form=…&period=…) */
   screen: string;
 }
 
@@ -3309,12 +3311,45 @@ export type OneCGateway = 'odata' | 'snapshot' | 'fake' | 'connector' | 'module'
 export interface OneCStatus {
   /** Подключена ли 1С */
   connected: boolean;
+  /** Действующая программа Tungo Connector компании; null — не привязана. Только сессии кабинета, по ключу API поля нет */
+  connector?: OneCStatusConnector | null;
+  /** Только сессии кабинета, по ключу API поля нет. Действующие входы расширения Tungo в базе подключения (свежие первыми): через программу — в той же базе, что за программой (ИдентификаторИнформационнойБазы и метка места); ч… */
+  extension_logins?: OneCStatusExtensionLoginItem[];
+  /** Только сессии кабинета, по ключу API поля нет. Через программу: есть свежий вход расширения в той же базе — пока программа не на связи, чат и одобрение того человека пойдут через расширение. Иначе false */
+  fallback_ready?: boolean;
   /** Как Tungo достаёт данные 1С: odata — живая 1С через интернет; connector — коробочная 1С в офисе через программу Tungo Connector; module — через расширение «Tungo в 1С», пока у человека открыта 1С; snapshot — загруженная … */
   gateway: OneCGateway | null;
   /** Итог последней проверки; null — не проверялось или не подключена */
   last_check: OneCStatusLastCheck | null;
   /** Когда подключение меняли, ISO 8601 UTC; null — не подключена */
   updated_at: string | null;
+}
+
+/** Действующая программа Tungo Connector компании; null — не привязана. Только сессии кабинета, по ключу API поля нет */
+export interface OneCStatusConnector {
+  /** Название базы 1С за программой; null — программа старой версии не назвала */
+  base_name: string | null;
+  /** Имя компьютера из последнего соединения; null — программа ещё не подключалась */
+  hostname: string | null;
+  /** Tungo берёт данные 1С через эту программу (gateway connector); false — программа привязана, но не используется: 1С компании работает другим способом */
+  in_use: boolean;
+  /** Когда программа последний раз была на связи, ISO 8601 UTC; null — ещё не была */
+  last_seen_at: string | null;
+  /** Имя устройства, данное при привязке */
+  name: string;
+  /** Программа на связи сейчас */
+  online: boolean;
+}
+
+export interface OneCStatusExtensionLoginItem {
+  /** Название базы 1С */
+  base_name: string;
+  /** Когда расширение последний раз было на связи (опрос канала), ISO 8601 UTC; null — ещё не было */
+  last_seen_at: string | null;
+  /** Пользователь 1С, под которым открыта база */
+  onec_user: string;
+  /** Человек Tungo, который вошёл из 1С; null — имя не задано */
+  user_name: string | null;
 }
 
 /** Итог последней проверки; null — не проверялось или не подключена */
@@ -3561,12 +3596,18 @@ export interface ProposalHeader {
   document_title: string;
   /** Набор OData 1С, куда ляжет запись (Document_… — документ, Catalog_… — справочник); для отладки */
   entity_set: string;
+  /** «По документу» расходного кассового ордера: удостоверение личности получателя */
+  identity_document?: string;
   net: Money;
   organization?: ProposalParty;
   /** Назначение платежа — у банковских документов */
   payment_purpose?: string;
   /** Включают ли суммы строк НДС (реквизит СуммаВключаетНДС); нет — у документа такого реквизита нет */
   prices_include_vat?: boolean;
+  /** «Выдать» расходного или «Принято от» приходного кассового ордера — имя, которое печатается в ордере и по которому кассир выдаёт деньги */
+  print_name?: string;
+  /** Стороны из строк табличных частей (кроме товаров и услуг): подотчётники платёжки, поставщики авансового отчёта */
+  row_parties?: ProposalRowParty[];
   total: Money;
   vat: Money;
 }
@@ -3704,11 +3745,16 @@ export interface ProposalPage {
 export interface ProposalParty {
   /** БИН/ИИН — 12 цифр (БИН у юрлица, ИИН у ИП и физлица). Нет — в 1С не заполнен */
   bin?: string;
+  /** counterparty — контрагент; individual — физическое лицо (подотчётник, работник), имя тогда «Физическое лицо не найдено в 1С», если его нет. Нет — своя организация */
+  kind?: ProposalPartyKind;
   /** Название для показа. Не нашёлся в 1С — «Контрагент не найден в 1С» */
   name: string;
   /** Ref_Key контрагента или организации в 1С (GUID). Показывать не нужно — это ссылка для перехода в 1С и для отладки */
   ref: string;
 }
+
+/** counterparty — контрагент; individual — физическое лицо (подотчётник, работник), имя тогда «Физическое лицо не найдено в 1С», если его нет. Нет — своя организация */
+export type ProposalPartyKind = 'counterparty' | 'individual';
 
 /** Проводка — запись «дебет счёта / кредит счёта на сумму» в бухгалтерском учёте. В карточке — ожидаемые проводки; в result и в ответе одобрения — фактические, прочитанные из 1С после проведения. */
 export interface ProposalPosting {
@@ -3735,6 +3781,24 @@ export interface ProposalResult {
   /** Ref_Key записанного документа в 1С (GUID). Показывать не нужно — это ссылка для перехода в 1С и для отладки */
   ref: string;
 }
+
+/** Сторона из строки табличной части: кому идут деньги по этой строке */
+export interface ProposalRowParty {
+  amount?: Money;
+  /** БИН/ИИН — 12 цифр (БИН у юрлица, ИИН у ИП и физлица). Нет — в 1С не заполнен */
+  bin?: string;
+  /** counterparty — контрагент; individual — физическое лицо (подотчётник, работник), имя тогда «Физическое лицо не найдено в 1С», если его нет. Нет — своя организация */
+  kind?: ProposalRowPartyKind;
+  /** Название для показа. Не нашёлся в 1С — «Контрагент не найден в 1С» */
+  name: string;
+  /** Ref_Key контрагента или организации в 1С (GUID). Показывать не нужно — это ссылка для перехода в 1С и для отладки */
+  ref: string;
+  /** Табличная часть 1С, из строки которой сторона (ПеречислениеВПодотчет, ОплатаПоставщикам…) */
+  section: string;
+}
+
+/** counterparty — контрагент; individual — физическое лицо (подотчётник, работник), имя тогда «Физическое лицо не найдено в 1С», если его нет. Нет — своя организация */
+export type ProposalRowPartyKind = 'counterparty' | 'individual';
 
 /** Откуда пришло предложение */
 export interface ProposalSource {
